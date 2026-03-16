@@ -2,200 +2,150 @@ import java.io.*;
 import java.util.*;
 
 public class StudentManager {
-    private final String fileName;
 
-    private final ArrayList<Student> students = new ArrayList<>();
+    public static void main(String[] args) {
 
-    public StudentManager(String fileName) {
-        this.fileName = fileName;
-    }
+        List<Student> students = new ArrayList<>();
+        String fileName = "students.txt";
 
-    public ArrayList<Student> getStudents() {
-        return students;
-    }
-
-    public void loadFromFile() {
-        File file = new File(fileName);
-
-        if (!file.exists()) {
-            System.out.println("File not found: " + fileName);
-            System.out.println("Creating new empty file...");
-            try {
-                file.createNewFile();
-            } catch (IOException e) {
-                System.out.println("Error creating file: " + e.getMessage());
-            }
-            System.out.println("Loaded 0 students from the file.");
-            return;
-        }
-
-        int loaded = 0;
-        int skipped = 0;
-
+        // Reading students from file
         try (BufferedReader br = new BufferedReader(new FileReader(fileName))) {
             String line;
-            boolean empty = true;
 
             while ((line = br.readLine()) != null) {
-                line = line.trim();
-                if (line.isEmpty()) continue;
-
-                empty = false;
-
                 String[] parts = line.split(",");
-                if (parts.length != 4) {
-                    skipped++;
-                    continue;
-                }
 
-                try {
-                    int id = Integer.parseInt(parts[0].trim());
-                    String name = parts[1].trim();
-                    int age = Integer.parseInt(parts[2].trim());
-                    double score = Double.parseDouble(parts[3].trim());
+                int id = Integer.parseInt(parts[0].trim());
+                String name = parts[1].trim();
+                int age = Integer.parseInt(parts[2].trim());
+                double score = Double.parseDouble(parts[3].trim());
 
-                    if (id <= 0 || name.isEmpty() || age < 0 || score < 0 || score > 100) {
-                        skipped++;
-                        continue;
-                    }
-
-                    if (findById(id) != null) {
-                        skipped++;
-                        continue;
-                    }
-
-                    students.add(new Student(id, name, age, score));
-                    loaded++;
-                } catch (NumberFormatException e) {
-                    skipped++;
-                }
+                students.add(new Student(id, name, age, score));
             }
 
-            if (empty) System.out.println("The file is empty.");
-            System.out.println("Loaded " + loaded + " students from the file.");
-            if (skipped > 0) System.out.println("Skipped " + skipped + " invalid record(s).");
-
         } catch (IOException e) {
-            System.out.println("File read error: " + e.getMessage());
+            System.out.println("Error reading file: " + e.getMessage());
         }
-    }
 
-    public void saveToFile() {
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(fileName))) {
-            for (Student s : students) {
-                bw.write(s.toFileLine());
-                bw.newLine();
-            }
-            System.out.println("Data saved successfully.");
-        } catch (IOException e) {
-            System.out.println("File write error: " + e.getMessage());
-        }
-    }
-
-    public void displayAll() {
-        System.out.println("--- Student List ---");
+        // Check if list is empty
         if (students.isEmpty()) {
-            System.out.println("No students available.");
-            return;
+            System.out.println("No students found in the file.");
         }
+
+        // Display all students
+        System.out.println("All Students:");
         for (Student s : students) {
             System.out.println(s);
         }
-    }
 
-    public Student getTopStudent() {
-        if (students.isEmpty()) return null;
-        Student top = students.get(0);
-        for (Student s : students) {
-            if (s.getScore() > top.getScore()) top = s;
+        // Calculate highest, lowest, and average score
+        if (!students.isEmpty()) {
+
+            Student highest = students.get(0);
+            Student lowest = students.get(0);
+            double total = 0;
+
+            for (Student s : students) {
+                total += s.getScore();
+
+                if (s.getScore() > highest.getScore()) {
+                    highest = s;
+                }
+
+                if (s.getScore() < lowest.getScore()) {
+                    lowest = s;
+                }
+            }
+
+            double average = total / students.size();
+
+            System.out.println("\nHighest Score: " + highest);
+            System.out.println("Lowest Score: " + lowest);
+            System.out.println("Average Score: " + average);
         }
-        return top;
-    }
 
-    public Student getLowestStudent() {
-        if (students.isEmpty()) return null;
-        Student low = students.get(0);
-        for (Student s : students) {
-            if (s.getScore() < low.getScore()) low = s;
-        }
-        return low;
-    }
-
-    public double getAverageScore() {
-        if (students.isEmpty()) return 0;
-        double sum = 0;
-        for (Student s : students) sum += s.getScore();
-        return sum / students.size();
-    }
-
-    public void displayPassed() {
-        System.out.println("Students who passed:");
-        boolean found = false;
+        // Passed students
+        System.out.println("\nPassed Students:");
         for (Student s : students) {
             if (s.getScore() >= 60) {
                 System.out.println(s);
-                found = true;
             }
         }
-        if (!found) System.out.println("None");
-    }
 
-    public void displayFailed() {
-        System.out.println("Students who failed:");
-        boolean found = false;
+        // Failed students
+        System.out.println("\nFailed Students:");
         for (Student s : students) {
             if (s.getScore() < 60) {
                 System.out.println(s);
-                found = true;
             }
         }
-        if (!found) System.out.println("None");
-    }
 
-    public void addStudent(Student s) {
-        if (findById(s.getId()) != null) {
-            System.out.println("Error: Student ID already exists.");
-            return;
-        }
-        students.add(s);
-        System.out.println("Student added successfully.");
-    }
+        Scanner scanner = new Scanner(System.in);
 
-    public void updateScore(int id, double newScore) {
-        Student s = findById(id);
-        if (s == null) {
-            System.out.println("Student not found.");
-            return;
-        }
-        s.setScore(newScore);
-        System.out.println("Score updated successfully.");
-    }
+        System.out.println("\n1. Add Student");
+        System.out.println("2. Update Student Score");
+        System.out.print("Choose option: ");
+        int choice = scanner.nextInt();
 
-    public Student findById(int id) {
-        for (Student s : students) {
-            if (s.getId() == id) return s;
-        }
-        return null;
-    }
+        if (choice == 1) {
 
-    public void sortByScoreDesc() {
-        students.sort((a, b) -> Double.compare(b.getScore(), a.getScore()));
-        System.out.println("Students sorted by score (highest to lowest).");
-    }
+            System.out.print("Enter ID: ");
+            int id = scanner.nextInt();
+            scanner.nextLine();
 
-    public void exportFailed(String failedFile) {
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(failedFile))) {
-            int count = 0;
+            System.out.print("Enter Name: ");
+            String name = scanner.nextLine();
+
+            System.out.print("Enter Age: ");
+            int age = scanner.nextInt();
+
+            System.out.print("Enter Score: ");
+            double score = scanner.nextDouble();
+
+            students.add(new Student(id, name, age, score));
+
+            System.out.println("Student added successfully.");
+
+        } else if (choice == 2) {
+
+            System.out.print("Enter Student ID to update: ");
+            int id = scanner.nextInt();
+
+            boolean found = false;
+
             for (Student s : students) {
-                if (s.getScore() < 60) {
-                    bw.write(s.toFileLine());
-                    bw.newLine();
-                    count++;
+                if (s.getStudentId() == id) {
+
+                    System.out.print("Enter new score: ");
+                    double newScore = scanner.nextDouble();
+                    s.setScore(newScore);
+
+                    System.out.println("Score updated.");
+                    found = true;
+                    break;
                 }
             }
-            System.out.println("Exported " + count + " failed student(s) to " + failedFile);
-        } catch (IOException e) {
-            System.out.println("Export error: " + e.getMessage());
+
+            if (!found) {
+                System.out.println("Student not found.");
+            }
         }
+
+        // Save students back to file
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(fileName))) {
+
+            for (Student s : students) {
+                bw.write(s.getStudentId() + "," +
+                        s.getName() + "," +
+                        s.getAge() + "," +
+                        s.getScore());
+                bw.newLine();
+            }
+
+        } catch (IOException e) {
+            System.out.println("Error writing file: " + e.getMessage());
+        }
+
+        System.out.println("Data saved successfully.");
     }
 }
